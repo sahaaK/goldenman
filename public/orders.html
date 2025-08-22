@@ -1295,44 +1295,61 @@
             }
         }
         
-        // Send receipt to customer
-        async function sendReceipt(orderId) {
-            try {
-                // In a real app, you would send an email or SMS here
-                // For this demo, we'll just simulate it
-                
-                // Show loading
-                sendReceiptBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Sending...';
-                sendReceiptBtn.disabled = true;
-                
-                // Simulate API call delay
-                await new Promise(resolve => setTimeout(resolve, 1500));
-                
-                // Show success modal
-                receiptSentModal.classList.remove('hidden');
-                orderDetailsModal.classList.add('hidden');
-                
-                // Reset button
-                sendReceiptBtn.innerHTML = '<i class="fas fa-receipt mr-2"></i> Send Receipt';
-                sendReceiptBtn.disabled = false;
-                
-            } catch (error) {
-                console.error('Error sending receipt: ', error);
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: 'Failed to send receipt',
-                    background: '#1E1E1E',
-                    color: 'white',
-                    confirmButtonColor: '#FFD700',
-                    confirmButtonText: 'OK'
-                });
-                
-                // Reset button
-                sendReceiptBtn.innerHTML = '<i class="fas fa-receipt mr-2"></i> Send Receipt';
-                sendReceiptBtn.disabled = false;
-            }
-        }
+       async function sendReceipt(orderId) {
+    try {
+        // Disable button + show spinner
+        sendReceiptBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Sending...';
+        sendReceiptBtn.disabled = true;
+
+        // Fetch order from Firestore
+        const doc = await db.collection('orders').doc(orderId).get();
+        if (!doc.exists) throw new Error("Order not found");
+        const order = doc.data();
+
+        // Build WhatsApp message
+        let message = `🛒 *GOLDEN PROTEINS - Order Receipt*\n\n`;
+        message += `Order ID: #${orderId.substring(0,8)}\n`;
+        message += `Customer: ${order.customer?.name || "Unknown"}\n\n📦 Items:\n`;
+        order.items.forEach(item => {
+            message += `• ${item.name} x${item.quantity} - $${(item.price * item.quantity).toFixed(2)}\n`;
+        });
+        message += `\n💰 Total: $${order.total.toFixed(2)}\n`;
+        message += `📱 Status: ${order.status.toUpperCase()}\n\n`;
+        message += `Thank you for shopping with GOLDEN PROTEINS! 💪`;
+
+        // Open WhatsApp link
+        const phone = order.customer?.phone || '';
+        const formattedPhone = phone.startsWith('+') ? phone : '+' + phone;
+        const whatsappUrl = `https://wa.me/${formattedPhone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
+        window.open(whatsappUrl, '_blank');
+
+        // Show success
+        Swal.fire({
+            icon: 'success',
+            title: 'Message Sent!',
+            text: 'WhatsApp message has been prepared for sending',
+            background: '#1E1E1E',
+            color: 'white',
+            confirmButtonColor: '#25D366'
+        });
+
+    } catch (error) {
+        console.error('Error sending receipt: ', error);
+        Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: 'Failed to send receipt',
+            background: '#1E1E1E',
+            color: 'white',
+            confirmButtonColor: '#FFD700'
+        });
+    } finally {
+        // Reset button
+        sendReceiptBtn.innerHTML = '<i class="fas fa-receipt mr-2"></i> Send Receipt';
+        sendReceiptBtn.disabled = false;
+    }
+}
+
         
         // Initial load
         loadOrders();
