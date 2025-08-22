@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GOLDEN SUPPLEMENTS | Order Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700&display=swap');
+        
+        :root {
+            --primary-dark: #121212;
+            --primary-yellow: #FFD700;
+            --secondary-yellow: #FFC107;
+            --accent-dark: #1E1E1E;
+        }
+        
+        body {
+            font-family: 'Montserrat', sans-serif;
+            color: white;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        .title-font {
+            font-family: 'Bebas Neue', cursive;
+        }
+        
+        /* Animated Gradient Background */
+        .gradient-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(-45deg, 
+                #121212, 
+                #1a1a2e, 
+                #16213e, 
+                #0f3460,
+                #1a1a2e,
+                #121212);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+        
+        @keyframes gradientShift {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+        
+        /* Floating particles effect */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+        
+        .particle {
+            position: absolute;
+            background: rgba(255, 215, 0, 0.5);
+            border-radius: 50%;
+            animation: floatParticle linear infinite;
+        }
+        
+        @keyframes floatParticle {
+            0% {
+                transform: translateY(0) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(100px);
+                opacity: 0;
+            }
+        }
+        
+        /* Order card animations */
+        .order-card {
+            transition: all 0.3s ease;
+            transform: translateY(0);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            background-color: rgba(30, 30, 30, 0.7);
+            border: 1px solid rgba(255, 215, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .order-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px rgba(255, 215, 0, 0.3);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+        
+        /* Status badges */
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .status-pending {
+            background-color: rgba(251, 191, 36, 0.1);
+            color: #FBBF24;
+        }
+        
+        .status-processing {
+            background-color: rgba(59, 130, 246, 0.1);
+            color: #3B82F6;
+        }
+        
+        .status-shipped {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: #10B981;
+        }
+        
+        .status-delivered {
+            background-color: rgba(5, 150, 105, 0.1);
+            color: #059669;
+        }
+        
+        .status-cancelled {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: #EF4444;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(30, 30, 30, 0.5);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 215, 0, 0.5);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 215, 0, 0.7);
+        }
+        
+        /* Modal glass effect */
+        .modal-glass {
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            background-color: rgba(30, 30, 30, 0.8);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+        }
+        
+        /* Golden shine effect */
+        .golden-shine {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .golden-shine::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                to bottom right,
+                rgba(255, 215, 0, 0) 0%,
+                rgba(255, 215, 0, 0) 45%,
+                rgba(255, 215, 0, 0.3) 50%,
+                rgba(255, 215, 0, 0) 55%,
+                rgba(255, 215, 0, 0) 100%
+            );
+            transform: rotate(30deg);
+            animation: shine 3s infinite;
+        }
+        
+        @keyframes shine {
+            0% {
+                transform: translateX(-100%) rotate(30deg);
+            }
+            20% {
+                transform: translateX(100%) rotate(30deg);
+            }
+            100% {
+                transform: translateX(100%) rotate(30deg);
+            }
+        }
+        
+        /* Floating animation */
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        
+        @keyframes floating {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        /* Pulse animation */
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.7);
+            }
+            70% {
+                transform: scale(1.05);
+                box-shadow: 0 0 0 15px rgba(255, 82, 82, 0);
+            }
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(255, 82, 82, 0);
+            }
+        }
+        
+        /* Shine effect */
+        .shine-effect {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .shine-effect::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -60%;
+            width: 200%;
+            height: 200%;
+            opacity: 0;
+            transform: rotate(30deg);
+            background: rgba(255, 255, 255, 0.13);
+            background: linear-gradient(
+                to right,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(255, 255, 255, 0.13) 77%,
+                rgba(255, 255, 255, 0.5) 92%,
+                rgba(255, 255, 255, 0) 100%
+            );
+        }
+        
+        .shine-effect:hover::after {
+            opacity: 1;
+            left: 100%;
+            transition-property: left, opacity;
+            transition-duration: 0.7s, 0.15s;
+            transition-timing-function: ease;
+        }
+        
+        /* Stats card */
+        .stats-card {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .timeline-item {
+            position: relative;
+            padding-bottom: 2rem;
+        }
+        
+        .timeline-item:last-child {
+            padding-bottom: 0;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -2.5rem;
+            top: 0;
+            width: 1rem;
+            height: 1rem;
+            border-radius: 50%;
+            background: var(--primary-yellow);
+        }
+        
+        /* Order details table */
+        .order-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        
+        .order-table th {
+            text-align: left;
+            padding: 0.75rem 1rem;
+            background: rgba(255, 215, 0, 0.1);
+            color: var(--primary-yellow);
+            font-weight: 600;
+            border-bottom: 1px solid rgba(255, 215, 0, 0.2);
+        }
+        
+        .order-table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .order-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        /* Filter tabs */
+        .filter-tab {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+        
+        .filter-tab:hover {
+            color: var(--primary-yellow);
+        }
+        
+        .filter-tab.active {
+            color: var(--primary-yellow);
+            border-bottom-color: var(--primary-yellow);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Animated Gradient Background -->
+    <div class="gradient-bg"></div>
+    
+    <!-- Floating Particles -->
+    <div class="particles" id="particles"></div>
+    
+    <!-- Firebase Initialization -->
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAGHi4LT8CITi5bCIH9X08eIGnxnTa-8yk",
+            authDomain: "golden-23df7.firebaseapp.com",
+            projectId: "golden-23df7",
+            storageBucket: "golden-23df7.appspot.com",
+            messagingSenderId: "292793576031",
+            appId: "1:292793576031:web:da099ae211075b86cf89ea",
+            measurementId: "G-LTGSNBEM50"
+        };
+        
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+    </script>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 bg-transparent bg-opacity-90 backdrop-filter backdrop-blur-lg border-b border-gray-800">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center">
+                <div class="w-12 h-12 bg-yellow-500 rounded-full flex items-center justify-center mr-3 golden-shine">
+                    <img src="newg.png" alt="">
+                </div>
+                <h1 class="title-font text-3xl text-yellow-400 hidden sm:block">GOLDEN PROTEINS</h1>
+            </div>
+            
+            <nav class="hidden md:flex space-x-6">
+                <a href="#orders" class="text-white hover:text-yellow-400 transition">Orders</a>
+                <a href="index.html" class="text-white hover:text-yellow-400 transition">Products</a>
+            </nav>
+            
+            <div class="flex items-center space-x-4">
+                <button class="relative p-2 text-white hover:text-yellow-400 transition">
+                    <i class="fas fa-bell text-xl"></i>
+                    <span class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">3</span>
+                </button>
+              
+                <button class="md:hidden text-white hover:text-yellow-400 transition" id="mobileMenuBtn">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div id="mobileMenu" class="hidden md:hidden bg-black bg-opacity-95 backdrop-filter backdrop-blur-lg border-t border-gray-800">
+            <div class="container mx-auto px-4 py-3 flex flex-col space-y-3">
+                <a href="index.html" class="text-white hover:text-yellow-400 transition py-2">Products</a>
+                <a href="#orders" class="text-white hover:text-yellow-400 transition py-2">Orders</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="mb-16">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+                <div>
+                    <h2 class="title-font text-4xl md:text-5xl text-yellow-400 mb-2">Order Management</h2>
+                    <p class="text-gray-400">Manage all customer orders and send receipts</p>
+                </div>
+                
+                <div class="mt-4 md:mt-0 flex space-x-4">
+                    <button id="refreshOrders" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg flex items-center space-x-2 transition">
+                        <i class="fas fa-sync-alt"></i>
+                        <span>Refresh</span>
+                    </button>
+                    
+                    <div class="relative">
+                        <input type="text" placeholder="Search orders..." class="pl-10 pr-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 text-white w-full md:w-64">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="stats-card rounded-xl p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm">Total Orders</p>
+                            <h3 class="text-3xl font-bold" id="totalOrders">0</h3>
+                        </div>
+                        <div class="w-12 h-12 rounded-full bg-yellow-500/10 flex items-center justify-center">
+                            <i class="fas fa-shopping-bag text-yellow-400"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-green-400 text-sm">
+                        <i class="fas fa-arrow-up mr-1"></i>
+                        <span>12% from last month</span>
+                    </div>
+                </div>
+                
+                <div class="stats-card rounded-xl p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm">Pending</p>
+                            <h3 class="text-3xl font-bold" id="pendingOrders">0</h3>
+                        </div>
+                        <div class="w-12 h-12 rounded-full bg-blue-500/10 flex items-center justify-center">
+                            <i class="fas fa-clock text-blue-400"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-red-400 text-sm">
+                        <i class="fas fa-arrow-down mr-1"></i>
+                        <span>5% from last month</span>
+                    </div>
+                </div>
+                
+                <div class="stats-card rounded-xl p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm">Processing</p>
+                            <h3 class="text-3xl font-bold" id="processingOrders">0</h3>
+                        </div>
+                        <div class="w-12 h-12 rounded-full bg-purple-500/10 flex items-center justify-center">
+                            <i class="fas fa-cog text-purple-400"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-green-400 text-sm">
+                        <i class="fas fa-arrow-up mr-1"></i>
+                        <span>8% from last month</span>
+                    </div>
+                </div>
+                
+                <div class="stats-card rounded-xl p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-400 text-sm">Revenue</p>
+                            <h3 class="text-3xl font-bold" id="totalRevenue">$0</h3>
+                        </div>
+                        <div class="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center">
+                            <i class="fas fa-dollar-sign text-green-400"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-green-400 text-sm">
+                        <i class="fas fa-arrow-up mr-1"></i>
+                        <span>15% from last month</span>
+                    </div>
+                </div>
+            </div>
+            fas fa-edit
+            <!-- Recent Activity Timeline -->
+            <div class="bg-gray-800/50 rounded-xl p-6 mb-8">
+                <h3 class="text-xl font-bold mb-4 flex items-center">
+                    <i class="fas fa-history text-yellow-400 mr-2"></i>
+                    Recent Activity
+                </h3>
+                
+                <div class="timeline" id="recentActivityTimeline"></div>
+            </div>
+        </section>
+        
+        <!-- Orders Section -->
+        <section id="orders" class="mb-16">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+                <h2 class="title-font text-3xl md:text-4xl text-yellow-400 mb-4 md:mb-0">Customer Orders</h2>
+                
+                <div class="flex space-x-2 overflow-x-auto w-full md:w-auto">
+                    <button class="filter-tab px-4 py-2 text-sm font-medium" data-status="all">All Orders</button>
+                    <button class="filter-tab px-4 py-2 text-sm font-medium" data-status="pending">Pending</button>
+                    <button class="filter-tab px-4 py-2 text-sm font-medium" data-status="processing">Processing</button>
+                    <button class="filter-tab px-4 py-2 text-sm font-medium" data-status="shipped">Shipped</button>
+                    <button class="filter-tab px-4 py-2 text-sm font-medium" data-status="delivered">Delivered</button>
+                    <button class="filter-tab px-4 py-2 text-sm font-medium" data-status="cancelled">Cancelled</button>
+                </div>
+            </div>
+            
+            <div class="bg-gray-800/50 rounded-xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-700">
+                        <thead class="bg-gray-800">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-yellow-400 uppercase tracking-wider">Order ID</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-yellow-400 uppercase tracking-wider">Customer</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-yellow-400 uppercase tracking-wider">Date</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-yellow-400 uppercase tracking-wider">Amount</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-yellow-400 uppercase tracking-wider">Status</th>
+                                <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-yellow-400 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-700" id="ordersTableBody">
+                            <!-- Orders will be loaded here -->
+                            <tr>
+                                <td colspan="6" class="px-6 py-4 text-center text-gray-400">
+                                    <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+                                    <p>Loading orders...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Pagination -->
+            <div class="flex items-center justify-between mt-6">
+                <div class="text-sm text-gray-400">
+                    Showing <span id="startItem">1</span> to <span id="endItem">10</span> of <span id="totalItems">0</span> orders
+                </div>
+                
+                <div class="flex space-x-2">
+                    <button class="px-3 py-1 rounded-md bg-gray-800 text-gray-400 hover:bg-gray-700 disabled:opacity-50" id="prevPage" disabled>
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button class="px-3 py-1 rounded-md bg-gray-800 text-gray-400 hover:bg-gray-700 disabled:opacity-50" id="nextPage" disabled>
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <!-- Order Details Modal -->
+    <div id="orderDetailsModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden">
+        <div class="modal-glass rounded-xl p-8 w-full max-w-4xl max-h-[90vh] overflow-y-auto animate__animated animate__fadeInUp">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-yellow-400">ORDER DETAILS</h2>
+                <button id="closeOrderDetailsModal" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <div class="lg:col-span-2">
+                    <div class="bg-gray-800/50 rounded-xl p-6 mb-6">
+                        <h3 class="text-lg font-bold mb-4 flex items-center">
+                            <i class="fas fa-box-open text-yellow-400 mr-2"></i>
+                            Order Items
+                        </h3>
+                        
+                        <div class="overflow-x-auto">
+                            <table class="order-table">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Price</th>
+                                        <th>Qty</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="orderItemsTable">
+                                    <!-- Order items will be loaded here -->
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="3" class="text-right font-bold">Subtotal</td>
+                                        <td class="font-bold" id="orderSubtotal">$0.00</td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="3" class="text-right font-bold">Shipping</td>
+                                        <td class="font-bold">FREE</td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="3" class="text-right font-bold text-lg">Total</td>
+                                        <td class="font-bold text-lg text-yellow-400" id="orderTotal">$0.00</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-800/50 rounded-xl p-6">
+                        <h3 class="text-lg font-bold mb-4 flex items-center">
+                            <i class="fas fa-truck text-yellow-400 mr-2"></i>
+                            Shipping Information
+                        </h3>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-gray-400 text-sm">Customer Name</p>
+                                <p class="font-medium" id="customerName">-</p>
+                            </div>
+                            <div>
+                                <p class="text-gray-400 text-sm">Phone Number</p>
+                                <p class="font-medium" id="customerPhone">-</p>
+                            </div>
+                            <div>
+                                <p class="text-gray-400 text-sm">City</p>
+                                <p class="font-medium" id="customerCity">-</p>
+                            </div>
+                            <div>
+                                <p class="text-gray-400 text-sm">Shipping Address</p>
+                                <p class="font-medium" id="customerAddress">-</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div>
+                    <div class="bg-gray-800/50 rounded-xl p-6 mb-6">
+                        <h3 class="text-lg font-bold mb-4 flex items-center">
+                            <i class="fas fa-info-circle text-yellow-400 mr-2"></i>
+                            Order Summary
+                        </h3>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <p class="text-gray-400 text-sm">Order ID</p>
+                                <p class="font-medium" id="orderId">-</p>
+                            </div>
+                            
+                            <div>
+                                <p class="text-gray-400 text-sm">Date</p>
+                                <p class="font-medium" id="orderDate">-</p>
+                            </div>
+                            
+                            <div>
+                                <p class="text-gray-400 text-sm">Payment Method</p>
+                                <p class="font-medium">Cash on Delivery</p>
+                            </div>
+                            
+                            <div>
+                                <p class="text-gray-400 text-sm">Status</p>
+                                <div class="mt-1" id="orderStatusContainer">
+                                    <span class="status-badge status-pending">Pending</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-800/50 rounded-xl p-6">
+                        <h3 class="text-lg font-bold mb-4 flex items-center">
+                            <i class="fas fa-cog text-yellow-400 mr-2"></i>
+                            Order Actions
+                        </h3>
+                        
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span>Processing</span>
+                                <button class="status-action-btn px-3 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-400 hover:bg-blue-500/20" data-status="processing">
+                                    Mark as Processing
+                                </button>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <span>Shipped</span>
+                                <button class="status-action-btn px-3 py-1 rounded-full text-xs font-bold bg-green-500/10 text-green-400 hover:bg-green-500/20" data-status="shipped">
+                                    Mark as Shipped
+                                </button>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <span>Delivered</span>
+                                <button class="status-action-btn px-3 py-1 rounded-full text-xs font-bold bg-green-600/10 text-green-500 hover:bg-green-600/20" data-status="delivered">
+                                    Mark as Delivered
+                                </button>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <span>Cancelled</span>
+                                <button class="status-action-btn px-3 py-1 rounded-full text-xs font-bold bg-red-500/10 text-red-400 hover:bg-red-500/20" data-status="cancelled">
+                                    Cancel Order
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6">
+                            <button id="sendReceiptBtn" class="w-full bg-yellow-500 hover:bg-yellow-600 text-black font-bold py-2 px-4 rounded-lg transition flex items-center justify-center">
+                                <i class="fas fa-receipt mr-2"></i>
+                                Send Receipt
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Receipt Sent Modal -->
+    <div id="receiptSentModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden">
+        <div class="modal-glass rounded-xl p-8 w-full max-w-md text-center animate__animated animate__fadeInUp">
+            <div class="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i class="fas fa-check text-3xl text-white"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-yellow-400 mb-4">RECEIPT SENT!</h2>
+            <p class="text-gray-300 mb-6">The order receipt has been successfully sent to the customer.</p>
+            <button id="closeReceiptModal" class="px-6 py-3 bg-yellow-500 text-black font-bold rounded-lg hover:bg-yellow-600 transition">
+                CLOSE
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Create floating particles
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            const particleCount = 30;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('particle');
+                
+                // Random size between 2px and 5px
+                const size = Math.random() * 3 + 2;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                
+                // Random position
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.bottom = `-10px`;
+                
+                // Random animation duration between 10s and 20s
+                const duration = Math.random() * 10 + 10;
+                particle.style.animationDuration = `${duration}s`;
+                
+                // Random delay
+                particle.style.animationDelay = `${Math.random() * 10}s`;
+                
+                particlesContainer.appendChild(particle);
+            }
+        }
+        
+        // Call the function when the page loads
+        window.addEventListener('load', createParticles);
+        
+        // DOM Elements
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        const refreshOrders = document.getElementById('refreshOrders');
+        const ordersTableBody = document.getElementById('ordersTableBody');
+        const filterTabs = document.querySelectorAll('.filter-tab');
+        const prevPageBtn = document.getElementById('prevPage');
+        const nextPageBtn = document.getElementById('nextPage');
+        const startItemSpan = document.getElementById('startItem');
+        const endItemSpan = document.getElementById('endItem');
+        const totalItemsSpan = document.getElementById('totalItems');
+        const totalOrdersSpan = document.getElementById('totalOrders');
+        const pendingOrdersSpan = document.getElementById('pendingOrders');
+        const processingOrdersSpan = document.getElementById('processingOrders');
+        const totalRevenueSpan = document.getElementById('totalRevenue');
+        
+        // Order Details Modal Elements
+        const orderDetailsModal = document.getElementById('orderDetailsModal');
+        const closeOrderDetailsModal = document.getElementById('closeOrderDetailsModal');
+        const orderItemsTable = document.getElementById('orderItemsTable');
+        const orderSubtotal = document.getElementById('orderSubtotal');
+        const orderTotal = document.getElementById('orderTotal');
+        const customerName = document.getElementById('customerName');
+        const customerPhone = document.getElementById('customerPhone');
+        const customerCity = document.getElementById('customerCity');
+        const customerAddress = document.getElementById('customerAddress');
+        const orderId = document.getElementById('orderId');
+        const orderDate = document.getElementById('orderDate');
+        const orderStatusContainer = document.getElementById('orderStatusContainer');
+        const statusActionBtns = document.querySelectorAll('.status-action-btn');
+        const sendReceiptBtn = document.getElementById('sendReceiptBtn');
+        
+        // Receipt Sent Modal Elements
+        const receiptSentModal = document.getElementById('receiptSentModal');
+        const closeReceiptModal = document.getElementById('closeReceiptModal');
+        
+        // Order state
+        let orders = [];
+        let filteredOrders = [];
+        let currentFilter = 'all';
+        let currentPage = 1;
+        const ordersPerPage = 10;
+        let currentOrderId = null;
+        
+        // Toggle mobile menu
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+        
+        // Filter tabs click handler
+        filterTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Update active tab
+                filterTabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                // Update current filter
+                currentFilter = tab.dataset.status;
+                currentPage = 1;
+                
+                // Filter orders
+                filterOrders();
+                
+                // Update UI
+                updateOrdersUI();
+            });
+        });
+        
+        // Pagination handlers
+        prevPageBtn.addEventListener('click', () => {
+            if (currentPage > 1) {
+                currentPage--;
+                updateOrdersUI();
+            }
+        });
+        
+        nextPageBtn.addEventListener('click', () => {
+            const totalPages = Math.ceil(filteredOrders.length / ordersPerPage);
+            if (currentPage < totalPages) {
+                currentPage++;
+                updateOrdersUI();
+            }
+        });
+        
+        // Refresh orders
+        refreshOrders.addEventListener('click', () => {
+            loadOrders();
+        });
+        
+        // Close order details modal
+        closeOrderDetailsModal.addEventListener('click', () => {
+            orderDetailsModal.classList.add('hidden');
+        });
+        
+        // Close receipt sent modal
+        closeReceiptModal.addEventListener('click', () => {
+            receiptSentModal.classList.add('hidden');
+        });
+        
+        // Status action buttons
+        statusActionBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const newStatus = btn.dataset.status;
+                updateOrderStatus(currentOrderId, newStatus);
+            });
+        });
+        
+        // Send receipt button
+        sendReceiptBtn.addEventListener('click', () => {
+            sendReceipt(currentOrderId);
+        });
+        
+        // Load orders from Firestore
+        async function loadOrders() {
+            try {
+                ordersTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="px-6 py-4 text-center text-gray-400">
+                            <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+                            <p>Loading orders...</p>
+                        </td>
+                    </tr>
+                `;
+                
+                const snapshot = await db.collection('orders')
+                    .orderBy('createdAt', 'desc')
+                    .get();
+                
+                orders = [];
+                snapshot.forEach(doc => {
+                    const order = doc.data();
+                    order.id = doc.id;
+                    orders.push(order);
+                });
+                
+                // Update stats
+                updateStats();
+                renderRecentActivity();
+                
+                // Filter orders
+                filterOrders();
+                
+                // Update UI
+                updateOrdersUI();
+                
+            } catch (error) {
+                console.error('Error loading orders: ', error);
+                ordersTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="px-6 py-4 text-center text-red-400">
+                            <i class="fas fa-exclamation-circle text-2xl mb-2"></i>
+                            <p>Failed to load orders. Please try again.</p>
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+        
+        // Filter orders based on current filter
+        function filterOrders() {
+            if (currentFilter === 'all') {
+                filteredOrders = [...orders];
+            } else {
+                filteredOrders = orders.filter(order => order.status === currentFilter);
+            }
+        }
+        
+        // Update orders UI with pagination
+        function updateOrdersUI() {
+            const startIndex = (currentPage - 1) * ordersPerPage;
+            const endIndex = startIndex + ordersPerPage;
+            const paginatedOrders = filteredOrders.slice(startIndex, endIndex);
+            
+            // Update pagination info
+            startItemSpan.textContent = startIndex + 1;
+            endItemSpan.textContent = Math.min(endIndex, filteredOrders.length);
+            totalItemsSpan.textContent = filteredOrders.length;
+            
+            // Update pagination buttons
+            prevPageBtn.disabled = currentPage === 1;
+            nextPageBtn.disabled = currentPage === Math.ceil(filteredOrders.length / ordersPerPage);
+            
+            // Clear table
+            ordersTableBody.innerHTML = '';
+            
+            if (paginatedOrders.length === 0) {
+                ordersTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="px-6 py-4 text-center text-gray-400">
+                            <i class="fas fa-box-open text-2xl mb-2"></i>
+                            <p>No orders found</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            // Add orders to table
+            paginatedOrders.forEach(order => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-800/70 cursor-pointer';
+                row.dataset.id = order.id;
+                
+                // Format date
+                const orderDate = order.createdAt ? order.createdAt.toDate() : new Date();
+                const formattedDate = orderDate.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+                
+                // Status badge
+                let statusBadge = '';
+                switch(order.status) {
+                    case 'pending':
+                        statusBadge = '<span class="status-badge status-pending">Pending</span>';
+                        break;
+                    case 'processing':
+                        statusBadge = '<span class="status-badge status-processing">Processing</span>';
+                        break;
+                    case 'shipped':
+                        statusBadge = '<span class="status-badge status-shipped">Shipped</span>';
+                        break;
+                    case 'delivered':
+                        statusBadge = '<span class="status-badge status-delivered">Delivered</span>';
+                        break;
+                    case 'cancelled':
+                        statusBadge = '<span class="status-badge status-cancelled">Cancelled</span>';
+                        break;
+                    default:
+                        statusBadge = '<span class="status-badge status-pending">Pending</span>';
+                }
+                
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium">#${order.id.substring(0, 8)}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium">${order.customer?.name || 'Unknown'}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-400">${formattedDate}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-bold">$${order.total.toFixed(2)}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        ${statusBadge}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button class="view-order-btn text-yellow-400 hover:text-yellow-500 mr-3">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                      
+                    </td>
+                `;
+                
+                ordersTableBody.appendChild(row);
+            });
+            
+            // Add event listeners to view buttons
+            document.querySelectorAll('.view-order-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const orderId = btn.closest('tr').dataset.id;
+                    showOrderDetails(orderId);
+                });
+            });
+            
+            // Add event listeners to edit buttons
+            document.querySelectorAll('.edit-order-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const orderId = btn.closest('tr').dataset.id;
+                    // You can implement edit functionality here
+                });
+            });
+            
+            // Add click event to rows
+            document.querySelectorAll('tbody tr').forEach(row => {
+                row.addEventListener('click', () => {
+                    const orderId = row.dataset.id;
+                    showOrderDetails(orderId);
+                });
+            });
+        }
+        
+        // Update stats
+        function updateStats() {
+            totalOrdersSpan.textContent = orders.length;
+            
+            const pendingCount = orders.filter(order => order.status === 'pending').length;
+            pendingOrdersSpan.textContent = pendingCount;
+            
+            const processingCount = orders.filter(order => order.status === 'processing').length;
+            processingOrdersSpan.textContent = processingCount;
+            
+            const totalRevenue = orders.reduce((sum, order) => sum + order.total, 0);
+            totalRevenueSpan.textContent = `$${totalRevenue.toFixed(2)}`;
+        }
+        
+        // Add this function after updateStats()
+        function renderRecentActivity() {
+            const timeline = document.getElementById('recentActivityTimeline');
+            if (!timeline) return;
+            timeline.innerHTML = '';
+            // Get the latest 5 orders
+            const recentOrders = orders.slice(0, 5);
+            recentOrders.forEach(order => {
+                // Format date/time
+                let orderDateObj;
+                if (order.createdAt && typeof order.createdAt.toDate === 'function') {
+                    orderDateObj = order.createdAt.toDate();
+                } else if (order.createdAt && order.createdAt.seconds) {
+                    orderDateObj = new Date(order.createdAt.seconds * 1000);
+                } else {
+                    orderDateObj = new Date();
+                }
+                const timeAgo = timeSince(orderDateObj);
+                // Status text
+                let statusText = '';
+                switch(order.status) {
+                    case 'pending': statusText = 'received'; break;
+                    case 'processing': statusText = 'processing'; break;
+                    case 'shipped': statusText = 'shipped'; break;
+                    case 'delivered': statusText = 'delivered'; break;
+                    case 'cancelled': statusText = 'cancelled'; break;
+                    default: statusText = 'updated';
+                }
+                timeline.innerHTML += `
+                    <div class="timeline-item">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h4 class="font-bold">Order #${order.id.substring(0,8)} ${statusText}</h4>
+                                <p class="text-gray-400 text-sm">Customer: ${order.customer?.name || 'Unknown'}</p>
+                            </div>
+                            <span class="text-gray-400 text-sm">${timeAgo}</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Helper function for time ago
+        function timeSince(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            let interval = Math.floor(seconds / 31536000);
+            if (interval >= 1) return interval + " year" + (interval > 1 ? "s" : "") + " ago";
+            interval = Math.floor(seconds / 2592000);
+            if (interval >= 1) return interval + " month" + (interval > 1 ? "s" : "") + " ago";
+            interval = Math.floor(seconds / 86400);
+            if (interval >= 1) return interval + " day" + (interval > 1 ? "s" : "") + " ago";
+            interval = Math.floor(seconds / 3600);
+            if (interval >= 1) return interval + " hour" + (interval > 1 ? "s" : "") + " ago";
+            interval = Math.floor(seconds / 60);
+            if (interval >= 1) return interval + " minute" + (interval > 1 ? "s" : "") + " ago";
+            return "Just now";
+        }
+        
+        // Show order details
+        async function showOrderDetails(orderId) {
+            try {
+                currentOrderId = orderId;
+                
+                // Show loading state
+                orderItemsTable.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="text-center py-4">
+                            <i class="fas fa-spinner fa-spin text-yellow-400"></i>
+                            <span class="ml-2">Loading order details...</span>
+                        </td>
+                    </tr>
+                `;
+                
+                // Get order from Firestore
+                const doc = await db.collection('orders').doc(orderId).get();
+                
+                if (doc.exists) {
+                    const order = doc.data();
+                    console.log('Order loaded:', order);
+                    // Robust date conversion
+                    let orderDateObj;
+                    if (order.createdAt && typeof order.createdAt.toDate === 'function') {
+                        orderDateObj = order.createdAt.toDate();
+                    } else if (order.createdAt && order.createdAt.seconds) {
+                        orderDateObj = new Date(order.createdAt.seconds * 1000);
+                    } else {
+                        orderDateObj = new Date();
+                    }
+                    const formattedDate = orderDateObj.toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                    
+                    // Update order info
+                        customerName.textContent = order.customer?.name || '-';
+                        customerPhone.textContent = order.customer?.phone || '-';
+                        customerCity.textContent = order.customer?.city || '-';
+                        customerAddress.textContent = order.customer?.address || '-';
+                        // Show shortened order ID (first 8 chars, prefixed with #)
+                        orderId.textContent = order.id ? ('#' + order.id.substring(0, 8)) : '-';
+                        orderDate.textContent = order.createdAt ? formattedDate : '-';
+                    
+                    // Update status
+                    let statusBadge = '';
+                    switch(order.status) {
+                        case 'pending':
+                            statusBadge = '<span class="status-badge status-pending">Pending</span>';
+                            break;
+                        case 'processing':
+                            statusBadge = '<span class="status-badge status-processing">Processing</span>';
+                            break;
+                        case 'shipped':
+                            statusBadge = '<span class="status-badge status-shipped">Shipped</span>';
+                            break;
+                        case 'delivered':
+                            statusBadge = '<span class="status-badge status-delivered">Delivered</span>';
+                            break;
+                        case 'cancelled':
+                            statusBadge = '<span class="status-badge status-cancelled">Cancelled</span>';
+                            break;
+                        default:
+                            statusBadge = '<span class="status-badge status-pending">Pending</span>';
+                    }
+                    orderStatusContainer.innerHTML = statusBadge;
+                    
+                    // Update order items
+                    orderItemsTable.innerHTML = '';
+                    order.items.forEach(item => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td class="flex items-center">
+                                <div class="w-10 h-10 bg-gray-700 rounded-md overflow-hidden mr-3">
+                                    <img src="${item.imageUrl || 'https://via.placeholder.com/50'}" alt="${item.name}" class="w-full h-full object-cover">
+                                </div>
+                                <span>${item.name}</span>
+                            </td>
+                            <td>$${item.price.toFixed(2)}</td>
+                            <td>${item.quantity}</td>
+                            <td>$${(item.price * item.quantity).toFixed(2)}</td>
+                        `;
+                        orderItemsTable.appendChild(row);
+                    });
+                    
+                    // Update totals
+                    const subtotal = order.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                    orderSubtotal.textContent = `$${subtotal.toFixed(2)}`;
+                    orderTotal.textContent = `$${order.total.toFixed(2)}`;
+                    
+                    // Show modal
+                    orderDetailsModal.classList.remove('hidden');
+                } else {
+                    throw new Error('Order not found');
+                }
+            } catch (error) {
+                console.error('Error loading order details: ', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to load order details',
+                    background: '#1E1E1E',
+                    color: 'white',
+                    confirmButtonColor: '#FFD700',
+                    confirmButtonText: 'OK'
+                });
+            }
+        }
+        
+        // Update order status
+        async function updateOrderStatus(orderId, newStatus) {
+            try {
+                // Update in Firestore
+                await db.collection('orders').doc(orderId).update({
+                    status: newStatus,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                
+                // Show success message
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Status Updated!',
+                    text: `Order status has been updated to ${newStatus}`,
+                    background: '#1E1E1E',
+                    color: 'white',
+                    confirmButtonColor: '#FFD700',
+                    confirmButtonText: 'OK'
+                });
+                
+                // Reload orders
+                loadOrders();
+                
+                // Update current order details if open
+                if (currentOrderId === orderId) {
+                    showOrderDetails(orderId);
+                }
+            } catch (error) {
+                console.error('Error updating order status: ', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to update order status',
+                    background: '#1E1E1E',
+                    color: 'white',
+                    confirmButtonColor: '#FFD700',
+                    confirmButtonText: 'OK'
+                });
+            }
+        }
+        
+        // Send receipt to customer
+        async function sendReceipt(orderId) {
+            try {
+                // In a real app, you would send an email or SMS here
+                // For this demo, we'll just simulate it
+                
+                // Show loading
+                sendReceiptBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Sending...';
+                sendReceiptBtn.disabled = true;
+                
+                // Simulate API call delay
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                
+                // Show success modal
+                receiptSentModal.classList.remove('hidden');
+                orderDetailsModal.classList.add('hidden');
+                
+                // Reset button
+                sendReceiptBtn.innerHTML = '<i class="fas fa-receipt mr-2"></i> Send Receipt';
+                sendReceiptBtn.disabled = false;
+                
+            } catch (error) {
+                console.error('Error sending receipt: ', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to send receipt',
+                    background: '#1E1E1E',
+                    color: 'white',
+                    confirmButtonColor: '#FFD700',
+                    confirmButtonText: 'OK'
+                });
+                
+                // Reset button
+                sendReceiptBtn.innerHTML = '<i class="fas fa-receipt mr-2"></i> Send Receipt';
+                sendReceiptBtn.disabled = false;
+            }
+        }
+        
+        // Initial load
+        loadOrders();
+    </script>
+</body>
+</html>
